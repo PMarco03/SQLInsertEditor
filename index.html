@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -170,13 +170,13 @@
   }
 
   .field input.is-oid {
-    border-color: #e05c5c;
-    box-shadow: 0 0 0 1px rgba(224, 92, 92, 0.25);
+    border-color: #5a9fe0;
+    box-shadow: 0 0 0 1px rgba(90, 159, 224, 0.25);
   }
 
   .field input.is-oid:focus {
-    border-color: #e05c5c;
-    box-shadow: 0 0 0 3px rgba(224, 92, 92, 0.18);
+    border-color: #5a9fe0;
+    box-shadow: 0 0 0 3px rgba(90, 159, 224, 0.18);
   }
 
   .field input.is-modified {
@@ -185,11 +185,11 @@
   }
 
   .field input.is-modified.is-oid {
-    background: rgba(224, 92, 92, 0.10);
+    background: rgba(90, 159, 224, 0.10);
   }
 
   .field label.is-oid {
-    color: #e05c5c;
+    color: #5a9fe0;
   }
 
   .field .null-toggle {
@@ -261,26 +261,26 @@
 <div class="wrap">
   <header>
     <h1>SQL <span>INSERT</span> Editor</h1>
-    <p>Incolla una INSERT, modifica i valori nei campi generati e ottieni la query aggiornata in tempo reale.</p>
+    <p>Paste an INSERT, edit the generated field values, and get the updated query in real time.</p>
   </header>
 
   <div class="panel">
     <div class="panel-title">Insert SQL</div>
-    <textarea id="sqlInput" spellcheck="false" placeholder="INSERT INTO TABELLA (COL1, COL2, ...) VALUES (val1, val2, ...);"></textarea>
+    <textarea id="sqlInput" spellcheck="false" placeholder="INSERT INTO TABLE (COL1, COL2, ...) VALUES (val1, val2, ...);"></textarea>
     <div class="error" id="errorBox"></div>
   </div>
 
   <div class="panel">
-    <div class="panel-title">Campi <span class="count" id="fieldCount"></span></div>
+    <div class="panel-title">Fields <span class="count" id="fieldCount"></span></div>
     <div class="fields-grid" id="fieldsGrid">
-      <div class="empty-state">Incolla una INSERT valida per generare i campi.</div>
+      <div class="empty-state">Paste a valid INSERT to generate the fields.</div>
     </div>
   </div>
 
   <div class="panel">
-    <div class="panel-title">Insert aggiornata</div>
+    <div class="panel-title">Updated INSERT</div>
     <pre id="sqlOutput"></pre>
-    <button class="copy-btn" id="copyBtn">Copia query</button>
+    <button class="copy-btn" id="copyBtn">Copy query</button>
   </div>
 </div>
 
@@ -423,7 +423,7 @@
     const m = trimmed.match(re);
 
     if (!m) {
-      return { error: 'Formato non riconosciuto. Attesa una INSERT INTO TABELLA (col1, col2, ...) VALUES (val1, val2, ...);', result: null };
+      return { error: 'Unrecognized format. Expected INSERT INTO TABLE (col1, col2, ...) VALUES (val1, val2, ...);', result: null };
     }
 
     const tableName = m[1].trim();
@@ -435,7 +435,7 @@
 
     if (columns.length !== valueTokens.length) {
       return {
-        error: `Numero di colonne (${columns.length}) e valori (${valueTokens.length}) non corrispondono.`,
+        error: `The number of columns (${columns.length}) does not match the number of values (${valueTokens.length}).`,
         result: null
       };
     }
@@ -471,7 +471,7 @@
     fieldsGrid.innerHTML = '';
 
     if (!result || !result.fields.length) {
-      fieldsGrid.innerHTML = '<div class="empty-state">Incolla una INSERT valida per generare i campi.</div>';
+      fieldsGrid.innerHTML = '<div class="empty-state">Paste a valid INSERT to generate the fields.</div>';
       fieldCount.textContent = '';
       return;
     }
