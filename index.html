@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Insert Editor</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #161d27;
+    --panel-2: #1c2530;
+    --border: #2a3441;
+    --text: #e6edf3;
+    --text-dim: #8b98a9;
+    --accent: #5ec9a8;
+    --accent-2: #f0a868;
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 28px;
+  }
+
+  header h1 {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 6px 0;
+    letter-spacing: 0.5px;
+  }
+
+  header h1 span {
+    color: var(--accent);
+  }
+
+  header p {
+    color: var(--text-dim);
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title .count {
+    color: var(--accent);
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  textarea#sqlInput {
+    width: 100%;
+    min-height: 140px;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea#sqlInput:focus {
+    border-color: var(--accent);
+  }
+
+  .error {
+    margin-top: 10px;
+    color: var(--accent-2);
+    font-family: var(--mono);
+    font-size: 12px;
+    display: none;
+  }
+
+  .error.show { display: block; }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .field label .type-badge {
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    text-transform: lowercase;
+    letter-spacing: 0;
+  }
+
+  .field input {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(94, 201, 168, 0.12);
+  }
+
+  .field input.is-null {
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  .field input.is-oid {
+    border-color: #e05c5c;
+    box-shadow: 0 0 0 1px rgba(224, 92, 92, 0.25);
+  }
+
+  .field input.is-oid:focus {
+    border-color: #e05c5c;
+    box-shadow: 0 0 0 3px rgba(224, 92, 92, 0.18);
+  }
+
+  .field input.is-modified {
+    background: rgba(94, 201, 168, 0.10);
+    border-color: var(--accent);
+  }
+
+  .field input.is-modified.is-oid {
+    background: rgba(224, 92, 92, 0.10);
+  }
+
+  .field label.is-oid {
+    color: #e05c5c;
+  }
+
+  .field .null-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    user-select: none;
+    font-family: var(--mono);
+  }
+
+  .field .null-toggle input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  pre#sqlOutput {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .kw { color: var(--accent); }
+  .str { color: var(--accent-2); }
+  .num { color: #7aa2f7; }
+  .nul { color: var(--text-dim); font-style: italic; }
+  .ts  { color: #bb9af7; }
+
+  .copy-btn {
+    margin-top: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .copy-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .empty-state {
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+    text-align: center;
+    padding: 30px 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SQL <span>INSERT</span> Editor</h1>
+    <p>Incolla una INSERT, modifica i valori nei campi generati e ottieni la query aggiornata in tempo reale.</p>
+  </header>
+
+  <div class="panel">
+    <div class="panel-title">Insert SQL</div>
+    <textarea id="sqlInput" spellcheck="false" placeholder="INSERT INTO TABELLA (COL1, COL2, ...) VALUES (val1, val2, ...);"></textarea>
+    <div class="error" id="errorBox"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Campi <span class="count" id="fieldCount"></span></div>
+    <div class="fields-grid" id="fieldsGrid">
+      <div class="empty-state">Incolla una INSERT valida per generare i campi.</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Insert aggiornata</div>
+    <pre id="sqlOutput"></pre>
+    <button class="copy-btn" id="copyBtn">Copia query</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const sqlInput = document.getElementById('sqlInput');
+  const fieldsGrid = document.getElementById('fieldsGrid');
+  const sqlOutput = document.getElementById('sqlOutput');
+  const errorBox = document.getElementById('errorBox');
+  const fieldCount = document.getElementById('fieldCount');
+  const copyBtn = document.getElementById('copyBtn');
+
+  const defaultSql = ``;
+
+  let parsed = null; // { tableName, columns:[...], values:[{raw, type, content}], trailingSemicolon }
+
+  // --- Tokenizer for top-level comma-separated lists, respecting quotes/parens ---
+  function splitTopLevel(str) {
+    const parts = [];
+    let depth = 0;
+    let current = '';
+    let inQuote = false;
+
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+
+      if (inQuote) {
+        current += ch;
+        if (ch === "'") {
+          // handle escaped '' inside quotes
+          if (str[i + 1] === "'") {
+            current += "'";
+            i++;
+          } else {
+            inQuote = false;
+          }
+        }
+        continue;
+      }
+
+      if (ch === "'") {
+        inQuote = true;
+        current += ch;
+        continue;
+      }
+
+      if (ch === '(') {
+        depth++;
+        current += ch;
+        continue;
+      }
+
+      if (ch === ')') {
+        depth--;
+        current += ch;
+        continue;
+      }
+
+      if (ch === ',' && depth === 0) {
+        parts.push(current.trim());
+        current = '';
+        continue;
+      }
+
+      current += ch;
+    }
+
+    if (current.trim().length > 0) parts.push(current.trim());
+    return parts;
+  }
+
+  // --- Classify a single VALUES token ---
+  function classifyValue(token) {
+    const t = token.trim();
+
+    // NULL
+    if (/^null$/i.test(t)) {
+      return { type: 'null', raw: t, content: null };
+    }
+
+    // TIMESTAMP 'xxxx-xx-xx ...'
+    let m = t.match(/^TIMESTAMP\s+'((?:[^']|'')*)'$/i);
+    if (m) {
+      return { type: 'timestamp', raw: t, content: m[1].replace(/''/g, "'"), prefix: t.match(/^TIMESTAMP/i)[0] };
+    }
+
+    // DATE 'xxxx-xx-xx'
+    m = t.match(/^DATE\s+'((?:[^']|'')*)'$/i);
+    if (m) {
+      return { type: 'date', raw: t, content: m[1].replace(/''/g, "'"), prefix: t.match(/^DATE/i)[0] };
+    }
+
+    // String literal 'xxx'
+    if (/^'(?:[^']|'')*'$/.test(t)) {
+      const inner = t.slice(1, -1).replace(/''/g, "'");
+      return { type: 'string', raw: t, content: inner };
+    }
+
+    // Numeric
+    if (/^-?\d+(\.\d+)?$/.test(t)) {
+      return { type: 'number', raw: t, content: t };
+    }
+
+    // Fallback: keyword/expression (e.g. SYSDATE, function calls)
+    return { type: 'expr', raw: t, content: t };
+  }
+
+  // --- Serialize a value object back to SQL ---
+  function serializeValue(field) {
+    const v = field.currentValue;
+
+    if (field.isNull) {
+      return 'NULL';
+    }
+
+    switch (field.type) {
+      case 'string':
+        return `'${String(v).replace(/'/g, "''")}'`;
+      case 'timestamp':
+        return `${field.prefix} '${String(v).replace(/'/g, "''")}'`;
+      case 'date':
+        return `${field.prefix} '${String(v).replace(/'/g, "''")}'`;
+      case 'number':
+        return String(v);
+      case 'null':
+        return 'NULL';
+      case 'expr':
+      default:
+        return String(v);
+    }
+  }
+
+  // --- Main parser ---
+  function parseInsert(sql) {
+    const trimmed = sql.trim();
+    if (!trimmed) return { error: null, result: null };
+
+    // Match INSERT INTO TABLE (cols) VALUES (vals) [;]
+    const re = /INSERT\s+INTO\s+([^\s(]+)\s*\(([\s\S]*?)\)\s*VALUES\s*\(([\s\S]*)\)\s*;?\s*$/i;
+    const m = trimmed.match(re);
+
+    if (!m) {
+      return { error: 'Formato non riconosciuto. Attesa una INSERT INTO TABELLA (col1, col2, ...) VALUES (val1, val2, ...);', result: null };
+    }
+
+    const tableName = m[1].trim();
+    const colsRaw = m[2];
+    const valsRaw = m[3];
+
+    const columns = splitTopLevel(colsRaw).map(c => c.trim());
+    const valueTokens = splitTopLevel(valsRaw);
+
+    if (columns.length !== valueTokens.length) {
+      return {
+        error: `Numero di colonne (${columns.length}) e valori (${valueTokens.length}) non corrispondono.`,
+        result: null
+      };
+    }
+
+    const fields = columns.map((col, idx) => {
+      const classified = classifyValue(valueTokens[idx]);
+      return {
+        name: col,
+        type: classified.type,
+        prefix: classified.prefix,
+        currentValue: classified.type === 'null' ? '' : classified.content,
+        isNull: classified.type === 'null',
+        originalRaw: classified.raw,
+        originalValue: classified.type === 'null' ? '' : classified.content,
+        originalIsNull: classified.type === 'null'
+      };
+    });
+
+    const trailingSemicolon = /;\s*$/.test(trimmed);
+
+    return { error: null, result: { tableName, fields, trailingSemicolon } };
+  }
+
+  // --- Check if a field differs from its original value and toggle styling ---
+  function refreshModifiedState(field, input) {
+    const changed = (field.isNull !== field.originalIsNull) ||
+      (!field.isNull && String(field.currentValue ?? '') !== String(field.originalValue ?? ''));
+    input.classList.toggle('is-modified', changed);
+  }
+
+  // --- Build the field inputs UI ---
+  function renderFields(result) {
+    fieldsGrid.innerHTML = '';
+
+    if (!result || !result.fields.length) {
+      fieldsGrid.innerHTML = '<div class="empty-state">Incolla una INSERT valida per generare i campi.</div>';
+      fieldCount.textContent = '';
+      return;
+    }
+
+    fieldCount.textContent = `${result.fields.length} campi · ${result.tableName}`;
+
+    result.fields.forEach((field, idx) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'field';
+
+      const label = document.createElement('label');
+      const typeBadge = `<span class="type-badge">${field.type}</span>`;
+      label.innerHTML = `${field.name} ${typeBadge}`;
+      const isOid = /OID/i.test(field.name);
+      if (isOid) label.classList.add('is-oid');
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.dataset.idx = idx;
+      input.value = field.isNull ? '' : (field.currentValue ?? '');
+      input.placeholder = field.isNull ? 'NULL' : '';
+      if (field.isNull) input.classList.add('is-null');
+      if (isOid) input.classList.add('is-oid');
+      input.disabled = field.isNull;
+
+      input.addEventListener('input', () => {
+        const f = parsed.fields[idx];
+        f.currentValue = input.value;
+        if (f.type === 'number') {
+          f.type = /^-?\d+(\.\d+)?$/.test(input.value.trim()) || input.value.trim() === ''
+            ? 'number'
+            : 'string';
+        }
+        refreshModifiedState(f, input);
+        updateOutput();
+      });
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(input);
+
+      // NULL toggle (skip for expr types since they're rarely null-toggled, but allow for all)
+      const nullToggleWrap = document.createElement('label');
+      nullToggleWrap.className = 'null-toggle';
+
+      const nullCheckbox = document.createElement('input');
+      nullCheckbox.type = 'checkbox';
+      nullCheckbox.checked = field.isNull;
+
+      nullCheckbox.addEventListener('change', () => {
+        const f = parsed.fields[idx];
+        f.isNull = nullCheckbox.checked;
+        input.disabled = f.isNull;
+        input.classList.toggle('is-null', f.isNull);
+        if (f.isNull) {
+          input.placeholder = 'NULL';
+        } else {
+          input.placeholder = '';
+          if (!input.value) input.focus();
+        }
+        refreshModifiedState(f, input);
+        updateOutput();
+      });
+
+      const nullText = document.createTextNode(' NULL');
+      nullToggleWrap.appendChild(nullCheckbox);
+      nullToggleWrap.appendChild(nullText);
+      wrapper.appendChild(nullToggleWrap);
+
+      fieldsGrid.appendChild(wrapper);
+    });
+  }
+
+  // --- Syntax highlight the output SQL ---
+  function highlight(sql) {
+    let out = sql;
+
+    // Highlight keywords
+    out = out.replace(/\b(INSERT INTO|VALUES|TIMESTAMP|DATE|NULL)\b/gi, m => {
+      if (/^null$/i.test(m)) return `<span class="nul">${m}</span>`;
+      if (/^(timestamp|date)$/i.test(m)) return `<span class="ts">${m}</span>`;
+      return `<span class="kw">${m}</span>`;
+    });
+
+    return out;
+  }
+
+  // --- Rebuild the SQL output ---
+  function updateOutput() {
+    if (!parsed) {
+      sqlOutput.innerHTML = '';
+      return;
+    }
+
+    const colsStr = parsed.fields.map(f => f.name).join(', ');
+    const valsStr = parsed.fields.map(f => serializeValue(f)).join(', ');
+
+    let sql = `INSERT INTO ${parsed.tableName}\n(${colsStr})\nVALUES(${valsStr})`;
+    if (parsed.trailingSemicolon) sql += ';';
+
+    // Escape HTML then highlight
+    const escaped = sql
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    // Highlight strings and timestamps/null by re-tokenizing the vals
+    let highlighted = highlight(escaped);
+
+    // Highlight string literals '...'
+    highlighted = highlighted.replace(/'(?:[^'\\]|\\.)*'/g, m => `<span class="str">${m}</span>`);
+
+    sqlOutput.innerHTML = highlighted;
+  }
+
+  function parseAndRender() {
+    const { error, result } = parseInsert(sqlInput.value);
+
+    if (error) {
+      errorBox.textContent = error;
+      errorBox.classList.add('show');
+      parsed = null;
+      renderFields(null);
+      sqlOutput.textContent = '';
+      return;
+    }
+
+    errorBox.classList.remove('show');
+    parsed = result;
+    renderFields(parsed);
+    updateOutput();
+  }
+
+  sqlInput.addEventListener('input', parseAndRender);
+
+  copyBtn.addEventListener('click', () => {
+    const text = sqlOutput.textContent;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'Copiato!';
+      setTimeout(() => copyBtn.textContent = original, 1200);
+    });
+  });
+
+  // Init with example
+  sqlInput.value = defaultSql;
+  parseAndRender();
+})();
+</script>
+</body>
+</html>
