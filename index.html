@@ -463,7 +463,7 @@
       return;
     }
 
-    fieldCount.textContent = `${result.fields.length} campi · ${result.tableName}`;
+    fieldCount.textContent = `${result.fields.length} fields · ${result.tableName}`;
 
     result.fields.forEach((field, idx) => {
       const wrapper = document.createElement('div');
@@ -597,7 +597,7 @@
     if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
       const original = copyBtn.textContent;
-      copyBtn.textContent = 'Copiato!';
+      copyBtn.textContent = 'Copied!';
       setTimeout(() => copyBtn.textContent = original, 1200);
     });
   });
